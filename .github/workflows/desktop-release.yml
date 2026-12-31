@@ -63,7 +63,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      # Web app, local server and engine release for this runner's target.
+# Web app, local server and engine release for this runner's target.
       - name: Build web, server and engine
         env:
           npm_config_script_shell: 'C:\Program Files\Git\bin\bash.exe'
@@ -71,6 +71,7 @@ jobs:
         working-directory: desktop
         run: |
           (cd ../optimal-engine && MIX_ENV=prod mix deps.get)
+          (cd ../contracts/conformance && npm ci)
           npm ci
           npm run build:all
 
