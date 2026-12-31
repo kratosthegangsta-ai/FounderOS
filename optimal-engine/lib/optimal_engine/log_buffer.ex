@@ -107,7 +107,7 @@ defmodule OptimalEngine.LogBuffer do
   #
   # The name list and the atom-named tuple rule repeat the names, because a
   # pattern built by interpolation is compiled at run time.
-  @redactions [
+  @redactions Enum.map([
     {~r/-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\z)/s,
      "[redacted private key]"},
     {~r/oe_[^\s"'&,;)}\[\]]+/, "oe_[redacted]"},
@@ -138,7 +138,7 @@ defmodule OptimalEngine.LogBuffer do
     {~r/AIza[0-9A-Za-z_-]{35}/, "[redacted]"},
     {~r/(?:AKIA|ASIA)[0-9A-Z]{16}/, "[redacted]"},
     {~r/(?<![\w-])eyJ[\w-]++\.[\w-]++\.[\w-]++/, "[redacted]"}
-  ]
+  ], fn {regex, replacement} -> {Regex.source(regex), Regex.opts(regex), replacement} end)
   # C0 and C1 controls but tab, DEL, the line and paragraph separators, and the
   # bidi and invisible format characters a line could hide text with.
   @control_re ~r/[\x00-\x08\x0b-\x1f\x7f\x{80}-\x{9f}\x{2028}\x{2029}\x{061c}\x{200b}\x{200e}\x{200f}\x{202a}-\x{202e}\x{2060}\x{2066}-\x{2069}\x{feff}]/u
@@ -193,7 +193,7 @@ defmodule OptimalEngine.LogBuffer do
   # The rules, on any text: control characters first, then the patterns.
   @spec redact(String.t()) :: String.t()
   def redact(line) do
-    line = String.replace(line, @control_re, "?")
+    line = String.replace(line, Regex.compile!(@control_pattern, "u"), "?")
 
     Enum.reduce(@redactions, line, fn
       {pattern, :value}, acc -> Regex.replace(pattern, acc, &redact_value/5)
