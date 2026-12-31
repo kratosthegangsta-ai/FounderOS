@@ -3,8 +3,7 @@
 # is built on the target OS). Every installer bundles the local Go server and a
 # native OptimalEngine (desktop/scripts/package-resources.ts).
 #
-# Trigger: push a version tag (v1.0.1) or run manually. Nothing here runs
-# until this repository is pushed somewhere with Actions enabled.
+# Trigger: push to main, push a version tag (v1.0.1), or run manually.
 #
 # Secrets and variables (Settings > Secrets and variables > Actions), all
 # optional; each step that needs one is skipped without it:
@@ -68,7 +67,7 @@ jobs:
       - name: Install Linux native build dependencies
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libsnappy-dev
-# Web app, local server and engine release for this runner's target.
+      # Web app, local server and engine release for this runner's target.
       - name: Build web, server and engine
         env:
           npm_config_script_shell: ${{ runner.os == 'Windows' && 'C:\Program Files\Git\bin\bash.exe' || 'bash' }}
@@ -106,7 +105,7 @@ jobs:
           npx electron-forge make --arch=${{ matrix.arch }}
 
       - name: Push to download bucket (Cloudflare R2)
-        if: ${{ inputs.upload != false && vars.FOUNDEROS_DOWNLOADS_BUCKET != '' }}
+        if: ${{ vars.FOUNDEROS_DOWNLOADS_BUCKET != '' && ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.upload)) }}
         shell: bash
         working-directory: desktop
         env:
