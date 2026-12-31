@@ -34,6 +34,13 @@ defmodule OptimalEngine.Compliance.PIITest do
       assert PII.scan("See https://example.com/path?x=1") |> Enum.any?(&(&1.kind == :url))
     end
 
+    test "URL matches stop before surrounding quotes" do
+      matches = PII.scan(~s(See "https://example.com/path" and 'https://example.org/other'))
+      urls = matches |> Enum.filter(&(&1.kind == :url)) |> Enum.map(& &1.value)
+
+      assert urls == ["https://example.com/path", "https://example.org/other"]
+    end
+
     test "detects valid credit card numbers via Luhn" do
       # Canonical test VISA number that passes Luhn
       assert PII.scan("Card 4532015112830366.") |> Enum.any?(&(&1.kind == :credit_card))
