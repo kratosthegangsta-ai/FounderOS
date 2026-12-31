@@ -142,6 +142,10 @@ defmodule OptimalEngine.LogBuffer do
   # C0 and C1 controls but tab, DEL, the line and paragraph separators, and the
   # bidi and invisible format characters a line could hide text with.
   @control_pattern Regex.source(~r/[\x00-\x08\x0b-\x1f\x7f\x{80}-\x{9f}\x{2028}\x{2029}\x{061c}\x{200b}\x{200e}\x{200f}\x{202a}-\x{202e}\x{2060}\x{2066}-\x{2069}\x{feff}]/u)
+  # Regex structs contain references that cannot be embedded in compiled
+  # functions on newer Elixir versions. Compile the source strings once per VM
+  # and keep the immutable patterns in persistent_term for the hot log path.
+  @compiled_patterns_key {__MODULE__, :compiled_patterns}
 
   @doc false
   def start_link(opts \\ []), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
@@ -193,12 +197,31 @@ defmodule OptimalEngine.LogBuffer do
   # The rules, on any text: control characters first, then the patterns.
   @spec redact(String.t()) :: String.t()
   def redact(line) do
-    line = String.replace(line, Regex.compile!(@control_pattern, "u"), "?")
+    {control_re, redactions} = compiled_patterns()
+    line = String.replace(line, control_re, "?")
 
-    Enum.reduce(@redactions, line, fn
-      {source, opts, :value}, acc -> Regex.replace(Regex.compile!(source, opts), acc, &redact_value/5)
-      {source, opts, replacement}, acc -> Regex.replace(Regex.compile!(source, opts), acc, replacement)
+    Enum.reduce(redactions, line, fn
+      {pattern, :value}, acc -> Regex.replace(pattern, acc, &redact_value/5)
+      {pattern, replacement}, acc -> Regex.replace(pattern, acc, replacement)
     end)
+  end
+
+  defp compiled_patterns do
+    case :persistent_term.get(@compiled_patterns_key, :undefined) do
+      :undefined ->
+        compiled = {
+          Regex.compile!(@control_pattern, "u"),
+          Enum.map(@redactions, fn {source, opts, replacement} ->
+            {Regex.compile!(source, opts), replacement}
+          end)
+        }
+
+        :persistent_term.put(@compiled_patterns_key, compiled)
+        compiled
+
+      compiled ->
+        compiled
+    end
   end
 
   # The formatter cuts a line longer than the window and marks it with "...".
