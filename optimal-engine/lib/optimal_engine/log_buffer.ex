@@ -141,7 +141,7 @@ defmodule OptimalEngine.LogBuffer do
   ], fn {regex, replacement} -> {Regex.source(regex), Regex.opts(regex), replacement} end)
   # C0 and C1 controls but tab, DEL, the line and paragraph separators, and the
   # bidi and invisible format characters a line could hide text with.
-  @control_re ~r/[\x00-\x08\x0b-\x1f\x7f\x{80}-\x{9f}\x{2028}\x{2029}\x{061c}\x{200b}\x{200e}\x{200f}\x{202a}-\x{202e}\x{2060}\x{2066}-\x{2069}\x{feff}]/u
+  @control_pattern Regex.source(~r/[\x00-\x08\x0b-\x1f\x7f\x{80}-\x{9f}\x{2028}\x{2029}\x{061c}\x{200b}\x{200e}\x{200f}\x{202a}-\x{202e}\x{2060}\x{2066}-\x{2069}\x{feff}]/u)
 
   @doc false
   def start_link(opts \\ []), do: GenServer.start_link(__MODULE__, opts, name: __MODULE__)
@@ -196,8 +196,8 @@ defmodule OptimalEngine.LogBuffer do
     line = String.replace(line, Regex.compile!(@control_pattern, "u"), "?")
 
     Enum.reduce(@redactions, line, fn
-      {pattern, :value}, acc -> Regex.replace(pattern, acc, &redact_value/5)
-      {pattern, replacement}, acc -> Regex.replace(pattern, acc, replacement)
+      {source, opts, :value}, acc -> Regex.replace(Regex.compile!(source, opts), acc, &redact_value/5)
+      {source, opts, replacement}, acc -> Regex.replace(Regex.compile!(source, opts), acc, replacement)
     end)
   end
 
