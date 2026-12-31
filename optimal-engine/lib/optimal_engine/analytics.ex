@@ -56,13 +56,13 @@ defmodule OptimalEngine.Analytics do
 
   # The filters each question takes, and what a value must look like.
   @filters %{
-    "metrics" => [{"metric", "metric_name", ~r/\A[a-zA-Z_][a-zA-Z0-9_.:]{0,199}\z/}],
-    "sync_runs" => [{"peer", "peer_id", ~r/\A[A-Za-z0-9][A-Za-z0-9._:-]{0,127}\z/}],
+    "metrics" => [{"metric", "metric_name", "\\A[a-zA-Z_][a-zA-Z0-9_.:]{0,199}\\z"}],
+    "sync_runs" => [{"peer", "peer_id", "\\A[A-Za-z0-9][A-Za-z0-9._:-]{0,127}\\z"}],
     "ledger" => [
-      {"table", "entity_type", ~r/\A[a-z_][a-z0-9_]{0,63}\z/},
-      {"origin", "origin", ~r/\A(local|peer)\z/}
+      {"table", "entity_type", "\\A[a-z_][a-z0-9_]{0,63}\\z"},
+      {"origin", "origin", "\\A(local|peer)\\z"}
     ],
-    "usage" => [{"kind", "kind", ~r/\A[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}\z/}]
+    "usage" => [{"kind", "kind", "\\A[A-Za-z0-9_][A-Za-z0-9_.:-]{0,127}\\z"}]
   }
 
   # Workspace ids are plain identifiers (OptimalEngine.API.WorkspaceAuthPlug).
@@ -666,7 +666,7 @@ defmodule OptimalEngine.Analytics do
           {:cont, {:ok, acc}}
 
         value when is_binary(value) ->
-          if Regex.match?(re, value),
+          if Regex.match?(Regex.compile!(re), value),
             do: {:cont, {:ok, [{column, value} | acc]}},
             else: {:halt, {:error, {:invalid_parameter, name, "not a valid #{name}"}}}
 
