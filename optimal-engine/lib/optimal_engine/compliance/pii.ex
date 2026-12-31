@@ -32,12 +32,12 @@ defmodule OptimalEngine.Compliance.PII do
         }
 
   @patterns %{
-    email: ~r/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/,
-    phone: ~r/(?:\+?1[\s.-]?)?(?:\(?\d{3}\)?[\s.-]?)\d{3}[\s.-]?\d{4}\b|\+[1-9]\d{1,14}\b/,
-    ssn: ~r/\b(?!000|666|9\d{2})\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b/,
-    ipv4: ~r/\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/,
-    url: ~r/https?:\/\/[^\s<>"']+/,
-    credit_card_candidate: ~r/\b(?:\d[ -]?){13,19}\b/
+    email: "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
+    phone: "(?:\\+?1[\\s.-]?)?(?:\\(?\\d{3}\\)?[\\s.-]?)\\d{3}[\\s.-]?\\d{4}\\b|\\+[1-9]\\d{1,14}\\b",
+    ssn: "\\b(?!000|666|9\\d{2})\\d{3}-(?!00)\\d{2}-(?!0000)\\d{4}\\b",
+    ipv4: "\\b(?:(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\.){3}(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)\\b",
+    url: "https?:\\/\\/[^\\s<>]+",
+    credit_card_candidate: "\\b(?:\\d[ -]?){13,19}\\b"
   }
 
   @doc """
@@ -67,7 +67,7 @@ defmodule OptimalEngine.Compliance.PII do
         []
 
       {kind, re} ->
-        Regex.scan(re, text, return: :index)
+        Regex.scan(Regex.compile!(re), text, return: :index)
         |> Enum.map(fn [{off, len}] ->
           %{
             kind: kind,
@@ -80,7 +80,7 @@ defmodule OptimalEngine.Compliance.PII do
   end
 
   defp scan_credit_cards(text) do
-    Regex.scan(@patterns.credit_card_candidate, text, return: :index)
+    Regex.scan(Regex.compile!(@patterns.credit_card_candidate), text, return: :index)
     |> Enum.flat_map(fn [{off, len}] ->
       candidate = :binary.part(text, off, len)
       digits = String.replace(candidate, ~r/[^0-9]/, "")
