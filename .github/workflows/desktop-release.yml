@@ -64,6 +64,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Install Linux native build dependencies
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libsnappy-dev
 # Web app, local server and engine release for this runner's target.
       - name: Build web, server and engine
         env:
