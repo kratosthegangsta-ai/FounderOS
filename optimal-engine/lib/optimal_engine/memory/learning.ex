@@ -390,10 +390,32 @@ defmodule OptimalEngine.Memory.Learning do
     {"test.*fail", "i", "test_failure"}
   ]
 
+  @compiled_error_taxonomy_key {__MODULE__, :compiled_error_taxonomy}
+
   defp classify_error(error_message) do
-    Enum.find_value(@error_taxonomy, "unknown_error", fn {source, opts, type} ->
-      if Regex.match?(Regex.compile!(source, opts), error_message), do: type
+    Enum.find_value(compiled_error_taxonomy(), "unknown_error", fn {pattern, type} ->
+      if Regex.match?(pattern, error_message), do: type
     end)
+  end
+
+  # Compile once per VM. Keeping only source strings/options in the module
+  # attribute avoids embedding Regex structs (which contain references) in
+  # compiled code on Elixir 1.18+, while persistent_term avoids recompiling
+  # patterns for every observed error.
+  defp compiled_error_taxonomy do
+    case :persistent_term.get(@compiled_error_taxonomy_key, :undefined) do
+      :undefined ->
+        compiled =
+          Enum.map(@error_taxonomy, fn {source, opts, type} ->
+            {Regex.compile!(source, opts), type}
+          end)
+
+        :persistent_term.put(@compiled_error_taxonomy_key, compiled)
+        compiled
+
+      compiled ->
+        compiled
+    end
   end
 
   # ── Persistence ──────────────────────────────────────────────────────
