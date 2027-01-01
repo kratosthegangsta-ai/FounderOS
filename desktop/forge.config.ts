@@ -93,30 +93,33 @@ const config: ForgeConfig = {
       }
     },
     packageAfterCopy: async (...args: unknown[]) => {
-      const [buildPath] = typeof args[0] === "string" ? args : args.slice(1);
+      const [buildPath, _electronVersion, platform] =
+        typeof args[0] === "string" ? args : args.slice(1);
       // Plain copy of web/dist into the renderer resources.
       copyWebDist(String(buildPath));
       // Copy externalized native/runtime modules into the package (see comment above).
+      // node-pty belongs to the Unix-only PTY daemon, not the Windows app.
       const srcNM = path.join(process.cwd(), "node_modules");
       const destNM = path.join(String(buildPath), "node_modules");
       fs.mkdirSync(destNM, { recursive: true });
-      for (const m of [
+      const modules = [
         "better-sqlite3",
         "electron-store",
         "electron-updater",
-        "node-pty",
-      ]) {
-        copyModuleTree(m, srcNM, destNM);
-      }
+        ...(String(platform ?? process.platform) === "win32" ? [] : ["node-pty"]),
+      ];
+      for (const m of modules) copyModuleTree(m, srcNM, destNM);
     },
     packageAfterPrune: async (...args: unknown[]) => {
       const [buildPath, electronVersion, platform, arch] =
         typeof args[0] === "string" ? args : args.slice(1);
+      const nativeModules =
+        String(platform) === "win32" ? ["better-sqlite3"] : ["better-sqlite3", "node-pty"];
       await rebuild({
         buildPath: String(buildPath),
         electronVersion: String(electronVersion),
         arch: String(arch),
-        onlyModules: ["better-sqlite3", "node-pty"],
+        onlyModules: nativeModules,
         force: true,
       });
       console.log(
