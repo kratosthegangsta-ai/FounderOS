@@ -9,7 +9,9 @@
 // - The PTY daemon: resources/pty-daemon/<platform>-<arch>/ (its bundle, the
 //   pinned Node 22 runtime and node-pty), staged by `npm run stage:pty-daemon`.
 //
-// `npm run make` builds all three first (premake). A package started without
+// Unix packages also require the PTY daemon; Windows packages intentionally
+// omit it because the current daemon relies on Unix sockets and process groups.
+// `npm run make` stages every required resource first (premake). A package started without
 // them fails before packaging, naming the command to run, rather than
 // shipping an app that is missing a piece.
 
