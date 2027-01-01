@@ -4,6 +4,7 @@
 # native OptimalEngine (desktop/scripts/package-resources.ts).
 #
 # Trigger: push to main, push a version tag (v1.0.1), or run manually.
+# Build validation also runs on every main update so packaging regressions are caught early.
 #
 # Secrets and variables (Settings > Secrets and variables > Actions), all
 # optional; each step that needs one is skipped without it:
