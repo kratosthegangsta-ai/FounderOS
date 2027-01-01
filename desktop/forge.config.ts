@@ -144,7 +144,8 @@ const config: ForgeConfig = {
       // desktop/scripts/stage-pty-daemon.sh. Outside the asar on purpose: a
       // plain Node runs it, so the RunAsNode fuse below stays off; main checks
       // the bundle's SHA-256 before every spawn.
-      "./resources/pty-daemon",
+      // The daemon is Unix-only (PTY service uses Unix sockets/process groups).
+      ...(fs.existsSync(path.join(__dirname, "resources", "pty-daemon")) ? ["./resources/pty-daemon"] : []),
       // Apache 2.0: the distribution carries the licence and the NOTICE file.
       "../LICENSE",
       "../NOTICE",
