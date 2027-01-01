@@ -18,6 +18,11 @@
 
 name: Desktop Release
 
+# Keep an in-flight release build alive while newer commits queue.
+concurrency:
+  group: desktop-release-${{ github.ref }}
+  cancel-in-progress: false
+
 on:
   push:
     branches: ["main"]
@@ -44,7 +49,7 @@ jobs:
           - os: windows-latest
             platform: win32
             arch: x64
-          - os: ubuntu-latest
+          - os: ubuntu-24.04
             platform: linux
             arch: x64
     runs-on: ${{ matrix.os }}
