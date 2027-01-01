@@ -41,6 +41,10 @@ fi
 case "$(uname -s)" in
   Darwin) PLATFORM="darwin" ;;
   Linux) PLATFORM="linux" ;;
+  MINGW* | MSYS* | CYGWIN*)
+    echo "Skipping PTY daemon: the current daemon implementation is Unix-only; Windows packaging continues without local PTY support."
+    exit 0
+    ;;
   *) echo "The PTY daemon is staged for macOS and Linux only"; exit 1 ;;
 esac
 TARGET="${PLATFORM}-${ARCH}"
