@@ -374,22 +374,25 @@ defmodule OptimalEngine.Memory.Learning do
 
   # ── Error Classification ──────────────────────────────────────────────
 
+  # Keep regex source and options in the module attribute. Compiled Regex
+  # structs contain references and cannot be injected into compiled functions
+  # on newer Elixir releases.
   @error_taxonomy [
-    {~r/file.*not found|no such file/i, "file_not_found"},
-    {~r/permission denied/i, "permission_denied"},
-    {~r/syntax error/i, "syntax_error"},
-    {~r/import.*error|module.*not found/i, "import_error"},
-    {~r/type.*error|expected.*got/i, "type_error"},
-    {~r/network|connection.*refused/i, "network_error"},
-    {~r/out of memory|memory/i, "memory_error"},
-    {~r/timeout/i, "timeout_error"},
-    {~r/compilation.*error|compile.*fail/i, "compilation_error"},
-    {~r/test.*fail/i, "test_failure"}
+    {"file.*not found|no such file", "i", "file_not_found"},
+    {"permission denied", "i", "permission_denied"},
+    {"syntax error", "i", "syntax_error"},
+    {"import.*error|module.*not found", "i", "import_error"},
+    {"type.*error|expected.*got", "i", "type_error"},
+    {"network|connection.*refused", "i", "network_error"},
+    {"out of memory|memory", "i", "memory_error"},
+    {"timeout", "i", "timeout_error"},
+    {"compilation.*error|compile.*fail", "i", "compilation_error"},
+    {"test.*fail", "i", "test_failure"}
   ]
 
   defp classify_error(error_message) do
-    Enum.find_value(@error_taxonomy, "unknown_error", fn {pattern, type} ->
-      if Regex.match?(pattern, error_message), do: type
+    Enum.find_value(@error_taxonomy, "unknown_error", fn {source, opts, type} ->
+      if Regex.match?(Regex.compile!(source, opts), error_message), do: type
     end)
   end
 
