@@ -50,11 +50,23 @@ mkdir -p "$DEST"
 # Copy the full release (bin/, lib/, releases/, erts-*) but EXCLUDE runtime
 # cruft: tmp/ can hold Erlang FIFO pipes + logs from a prior run, and forge
 # cannot copy a FIFO ("Cannot copy a FIFO pipe"). rsync skips them cleanly.
-rsync -a \
-  --exclude='tmp/' --exclude='log/' --exclude='*.pipe.*' \
-  --exclude='*.dSYM/' \
-  --exclude='erl_crash.dump' --exclude='.optimal/' \
-  "$ENGINE_REL"/ "$DEST"/
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    # Git for Windows does not guarantee rsync is installed. A fresh release
+    # has no live FIFO/socket files; copy it and remove runtime-only cruft.
+    cp -a "$ENGINE_REL"/. "$DEST"/
+    rm -rf "$DEST/tmp" "$DEST/log" "$DEST/.optimal" "$DEST/erl_crash.dump"
+    find "$DEST" -type f -name '*.pipe.*' -delete 2>/dev/null || true
+    find "$DEST" -type d -name '*.dSYM' -prune -exec rm -rf {} + 2>/dev/null || true
+    ;;
+  *)
+    rsync -a \
+      --exclude='tmp/' --exclude='log/' --exclude='*.pipe.*' \
+      --exclude='*.dSYM/' \
+      --exclude='erl_crash.dump' --exclude='.optimal/' \
+      "$ENGINE_REL"/ "$DEST"/
+    ;;
+esac
 # Belt-and-suspenders: drop any FIFO/socket that slipped through.
 find "$DEST" \( -type p -o -type s \) -delete 2>/dev/null || true
 
