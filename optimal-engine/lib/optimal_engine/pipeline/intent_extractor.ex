@@ -33,23 +33,23 @@ defmodule OptimalEngine.Pipeline.IntentExtractor do
   # no trailing boundary; word-ending alternatives use `\b\b`.
   @rules [
     {:request_info,
-     ~r/\?|\b(?:could you|can you|wondering|how do|what is|when will|who is)\b|(?:^|\W)(?:please\s+(?:send|share|let me know)|question:)/i},
+     {"\\?|\\b(?:could you|can you|wondering|how do|what is|when will|who is)\\b|(?:^|\\W)(?:please\\s+(?:send|share|let me know)|question:)", "i"}},
     {:propose_decision,
-     ~r/\b(?:we should|proposing|deciding between|vote on)\b|(?:^|\W)(?:let's\s+(?:go with|pick|choose|decide)|proposal:|recommend(?:ed)?\s+(?:we|you|they|approach))/i},
+     {"\\b(?:we should|proposing|deciding between|vote on)\\b|(?:^|\\W)(?:let's\\s+(?:go with|pick|choose|decide)|proposal:|recommend(?:ed)?\\s+(?:we|you|they|approach))", "i"}},
     {:commit_action,
-     ~r/\b(?:i'll|we'll|i will|we will|going to|committing to|taking on)\b|(?:^|\W)(?:owning\s+(?:this|that)|action item|todo:|task:|by\s+(?:monday|tuesday|wednesday|thursday|friday|end of (?:week|day|month)|eod|eow))/i},
+     {"\\b(?:i'll|we'll|i will|we will|going to|committing to|taking on)\\b|(?:^|\\W)(?:owning\\s+(?:this|that)|action item|todo:|task:|by\\s+(?:monday|tuesday|wednesday|thursday|friday|end of (?:week|day|month)|eod|eow))", "i"}},
     {:express_concern,
-     ~r/\b(?:worri(?:ed|es)|concern(?:ed|s|ing)?|risk(?:y|s|ed)?|blocker|blocked|issue|problem|alarming|dangerous|unsafe|unsustainable|warning|caution|red flag)\b/i},
+     {"\\b(?:worri(?:ed|es)|concern(?:ed|s|ing)?|risk(?:y|s|ed)?|blocker|blocked|issue|problem|alarming|dangerous|unsafe|unsustainable|warning|caution|red flag)\\b", "i"}},
     {:specify,
-     ~r/\b(?:must|shall|required|requires?|mandator(?:y|ily)|acceptance criteria)\b|(?:^|\W)(?:requirement:|spec(?:ification)?:|contract:|constraint:|invariant:)/i},
+     {"\\b(?:must|shall|required|requires?|mandator(?:y|ily)|acceptance criteria)\\b|(?:^|\\W)(?:requirement:|spec(?:ification)?:|contract:|constraint:|invariant:)", "i"}},
     {:measure,
-     ~r/(?:\d+(?:\.\d+)?(?:%|\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|ms|rpm|rps|req\/s|tps|tokens?|dollars?|\$|€|£|users?|customers?|conversions?|clicks?|hits?|errors?|failures?))|latency|throughput|count|total|average|median|p95|p99)/i},
+     {"(?:\\d+(?:\\.\\d+)?(?:%|\\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|ms|rpm|rps|req\\/s|tps|tokens?|dollars?|\\$|€|£|users?|customers?|conversions?|clicks?|hits?|errors?|failures?))|latency|throughput|count|total|average|median|p95|p99)", "i"}},
     {:reflect,
-     ~r/\b(?:looking back|in retrospect|retrospective|reviewing|post.?mortem|lessons learned|reflecting|examining past|hindsight)\b/i},
+     {"\\b(?:looking back|in retrospect|retrospective|reviewing|post.?mortem|lessons learned|reflecting|examining past|hindsight)\\b", "i"}},
     {:narrate,
-     ~r/(?:^|\W)(?:first,|next,|then,|after(?:wards)?,|finally,|timeline:)|\b(?:subsequently|meeting notes)\b|on\s+(?:\w+day|\d{4}-\d{2}-\d{2})/i},
+     {"(?:^|\\W)(?:first,|next,|then,|after(?:wards)?,|finally,|timeline:)|\\b(?:subsequently|meeting notes)\\b|on\\s+(?:\\w+day|\\d{4}-\\d{2}-\\d{2})", "i"}},
     {:reference,
-     ~r/^\s*(?:see|cf\.|cite)\b|(?:^|\W)(?:ref(?:erence)?s?:|related:|link:|source:|attached:)|\b(?:per\s+(?:the\s+)?(?:doc|spec|note|email|thread|ticket|pr|issue))\b/i}
+     {"^\\s*(?:see|cf\\.|cite)\\b|(?:^|\\W)(?:ref(?:erence)?s?:|related:|link:|source:|attached:)|\\b(?:per\\s+(?:the\\s+)?(?:doc|spec|note|email|thread|ticket|pr|issue))\\b", "i"}}
     # :record_fact is the default, no rule needed
   ]
 
@@ -97,7 +97,7 @@ defmodule OptimalEngine.Pipeline.IntentExtractor do
   end
 
   defp apply_heuristics(text) do
-    case Enum.find(@rules, fn {_intent, re} -> Regex.match?(re, text) end) do
+    case Enum.find(compiled_rules(), fn {_intent, re} -> Regex.match?(re, text) end) do
       nil ->
         {:record_fact, 0.5, nil}
 
@@ -106,6 +106,25 @@ defmodule OptimalEngine.Pipeline.IntentExtractor do
         evidence = evidence_window(text, match)
         confidence = score_from_match_density(text, re)
         {intent, confidence, evidence}
+    end
+  end
+
+  # Compile and cache heuristic rules once per BEAM VM.
+  defp compiled_rules do
+    key = {__MODULE__, :compiled_rules}
+
+    case :persistent_term.get(key, :undefined) do
+      :undefined ->
+        compiled =
+          Enum.map(@rules, fn {intent, pattern, flags} ->
+            {intent, Regex.compile!(pattern, flags)}
+          end)
+
+        :persistent_term.put(key, compiled)
+        compiled
+
+      compiled ->
+        compiled
     end
   end
 
@@ -178,7 +197,7 @@ defmodule OptimalEngine.Pipeline.IntentExtractor do
   defp parse_llm_response(raw) when is_binary(raw) do
     # Find the first { ... } JSON blob in the response (LLMs sometimes wrap
     # in markdown or add prose).
-    case Regex.run(~r/\{.*?\}/s, raw) do
+    case Regex.run({"\\{.*?\\}", "s"}, raw) do
       [json] ->
         case Jason.decode(json) do
           {:ok, %{"intent" => intent_str, "confidence" => c}}
