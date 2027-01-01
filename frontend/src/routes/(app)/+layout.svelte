@@ -54,10 +54,10 @@
 	let engineSearchOpen = $state(false);
 
 	function handleEngineSearchSelect(payload: { type: 'node'; slug: string; scale: string; intent: string | null }) {
-		// SearchPalette emits a node slug (not the legacy memory/wiki/signal
-		// shape). Route the selected hit to its node detail page.
+		// SearchPalette emits a node slug. The Knowledge page resolves that
+		// slug against the workspace's nodes/ tree and opens its context page.
 		if (payload.type === 'node' && payload.slug) {
-			goto(`/nodes/${encodeURIComponent(payload.slug)}`);
+			goto(`/knowledge?node=${encodeURIComponent(payload.slug)}`);
 		}
 	}
 
