@@ -401,7 +401,22 @@
 			if (slug !== requested) return;
 			expandActive();
 			const home = navigation && flattenFiles(tree, n => n.path === navigation?.home)[0];
-			if (home && !selectedPath) void openDoc(home.path, home.title ?? home.name);
+			const requestedNode = new URLSearchParams(window.location.search).get('node');
+			if (requestedNode) {
+				const match = buildNodesTree(tree).find(
+					(node) => node.name === requestedNode || node.path === `nodes/${requestedNode}`
+				);
+				if (match?.indexPath) {
+					tab = 'nodes';
+					filter = '';
+					expandActive();
+					void openDoc(match.indexPath, match.name);
+				} else if (home && !selectedPath) {
+					void openDoc(home.path, home.title ?? home.name);
+				}
+			} else if (home && !selectedPath) {
+				void openDoc(home.path, home.title ?? home.name);
+			}
 			// Tag each doc with its source (engine / cloud / synced). Best-effort.
 			fetchSources(requested)
 				.then((s) => {
