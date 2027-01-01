@@ -146,7 +146,7 @@ jobs:
         working-directory: desktop
         run: |
           case "${{ matrix.platform }}" in
-            win32) pattern='*.exe' ;;
+            win32) pattern='*Setup*.exe' ;;
             darwin) pattern='*.dmg' ;;
             linux) pattern='*.deb' ;;
             *) echo "Unknown target platform"; exit 1 ;;
