@@ -11,6 +11,9 @@ fi
 echo "Applying canonical schema..."
 psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$ROOT/internal/database/schema.sql"
 
+echo "Preparing Better Auth tables required by module migrations (CI fixture contract)..."
+psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$ROOT/scripts/db/ci_better_auth_schema.sql"
+
 echo "Applying active module migrations..."
 find "$ROOT/internal/database/migrations" -maxdepth 1 -type f -name '*.sql' | sort | while read -r migration; do
   base="$(basename "$migration")"
