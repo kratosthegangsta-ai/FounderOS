@@ -33,23 +33,23 @@ defmodule OptimalEngine.Pipeline.IntentExtractor do
   # no trailing boundary; word-ending alternatives use `\b\b`.
   @rules [
     {:request_info,
-     {"\\?|\\b(?:could you|can you|wondering|how do|what is|when will|who is)\\b|(?:^|\\W)(?:please\\s+(?:send|share|let me know)|question:)", "i"}},
+     "\\?|\\b(?:could you|can you|wondering|how do|what is|when will|who is)\\b|(?:^|\\W)(?:please\\s+(?:send|share|let me know)|question:)", "i"},
     {:propose_decision,
-     {"\\b(?:we should|proposing|deciding between|vote on)\\b|(?:^|\\W)(?:let's\\s+(?:go with|pick|choose|decide)|proposal:|recommend(?:ed)?\\s+(?:we|you|they|approach))", "i"}},
+     "\\b(?:we should|proposing|deciding between|vote on)\\b|(?:^|\\W)(?:let's\\s+(?:go with|pick|choose|decide)|proposal:|recommend(?:ed)?\\s+(?:we|you|they|approach))", "i"},
     {:commit_action,
-     {"\\b(?:i'll|we'll|i will|we will|going to|committing to|taking on)\\b|(?:^|\\W)(?:owning\\s+(?:this|that)|action item|todo:|task:|by\\s+(?:monday|tuesday|wednesday|thursday|friday|end of (?:week|day|month)|eod|eow))", "i"}},
+     "\\b(?:i'll|we'll|i will|we will|going to|committing to|taking on)\\b|(?:^|\\W)(?:owning\\s+(?:this|that)|action item|todo:|task:|by\\s+(?:monday|tuesday|wednesday|thursday|friday|end of (?:week|day|month)|eod|eow))", "i"},
     {:express_concern,
-     {"\\b(?:worri(?:ed|es)|concern(?:ed|s|ing)?|risk(?:y|s|ed)?|blocker|blocked|issue|problem|alarming|dangerous|unsafe|unsustainable|warning|caution|red flag)\\b", "i"}},
+     "\\b(?:worri(?:ed|es)|concern(?:ed|s|ing)?|risk(?:y|s|ed)?|blocker|blocked|issue|problem|alarming|dangerous|unsafe|unsustainable|warning|caution|red flag)\\b", "i"},
     {:specify,
-     {"\\b(?:must|shall|required|requires?|mandator(?:y|ily)|acceptance criteria)\\b|(?:^|\\W)(?:requirement:|spec(?:ification)?:|contract:|constraint:|invariant:)", "i"}},
+     "\\b(?:must|shall|required|requires?|mandator(?:y|ily)|acceptance criteria)\\b|(?:^|\\W)(?:requirement:|spec(?:ification)?:|contract:|constraint:|invariant:)", "i"},
     {:measure,
-     {"(?:\\d+(?:\\.\\d+)?(?:%|\\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|ms|rpm|rps|req\\/s|tps|tokens?|dollars?|\\$|€|£|users?|customers?|conversions?|clicks?|hits?|errors?|failures?))|latency|throughput|count|total|average|median|p95|p99)", "i"}},
+     "(?:\\d+(?:\\.\\d+)?(?:%|\\s*(?:seconds?|minutes?|hours?|days?|weeks?|months?|ms|rpm|rps|req\\/s|tps|tokens?|dollars?|\\$|€|£|users?|customers?|conversions?|clicks?|hits?|errors?|failures?))|latency|throughput|count|total|average|median|p95|p99)", "i"},
     {:reflect,
-     {"\\b(?:looking back|in retrospect|retrospective|reviewing|post.?mortem|lessons learned|reflecting|examining past|hindsight)\\b", "i"}},
+     "\\b(?:looking back|in retrospect|retrospective|reviewing|post.?mortem|lessons learned|reflecting|examining past|hindsight)\\b", "i"},
     {:narrate,
-     {"(?:^|\\W)(?:first,|next,|then,|after(?:wards)?,|finally,|timeline:)|\\b(?:subsequently|meeting notes)\\b|on\\s+(?:\\w+day|\\d{4}-\\d{2}-\\d{2})", "i"}},
+     "(?:^|\\W)(?:first,|next,|then,|after(?:wards)?,|finally,|timeline:)|\\b(?:subsequently|meeting notes)\\b|on\\s+(?:\\w+day|\\d{4}-\\d{2}-\\d{2})", "i"},
     {:reference,
-     {"^\\s*(?:see|cf\\.|cite)\\b|(?:^|\\W)(?:ref(?:erence)?s?:|related:|link:|source:|attached:)|\\b(?:per\\s+(?:the\\s+)?(?:doc|spec|note|email|thread|ticket|pr|issue))\\b", "i"}}
+     "^\\s*(?:see|cf\\.|cite)\\b|(?:^|\\W)(?:ref(?:erence)?s?:|related:|link:|source:|attached:)|\\b(?:per\\s+(?:the\\s+)?(?:doc|spec|note|email|thread|ticket|pr|issue))\\b", "i"}
     # :record_fact is the default, no rule needed
   ]
 
