@@ -53,13 +53,11 @@
 
 	let engineSearchOpen = $state(false);
 
-	function handleEngineSearchSelect(payload: { type: 'memory' | 'wiki' | 'signal'; id?: string; slug?: string }) {
-		if (payload.type === 'wiki' && payload.slug) {
-			goto(`/pages?view=knowledge-graph`);
-		} else if (payload.type === 'memory' && payload.id) {
-			goto(`/pages/${payload.id}`);
-		} else if (payload.type === 'signal' && payload.id) {
-			goto(`/nodes/${payload.id}`);
+	function handleEngineSearchSelect(payload: { type: 'node'; slug: string; scale: string; intent: string | null }) {
+		// SearchPalette emits a node slug (not the legacy memory/wiki/signal
+		// shape). Route the selected hit to its node detail page.
+		if (payload.type === 'node' && payload.slug) {
+			goto(`/nodes/${encodeURIComponent(payload.slug)}`);
 		}
 	}
 
