@@ -31,7 +31,7 @@ export function requiredResources(
   const target = `${platform}-${arch}`;
   const server = platform === "win32" ? "founderos-server.exe" : "founderos-server";
   const engine = platform === "win32" ? "optimal.bat" : "optimal";
-  return [
+  const required: RequiredResource[] = [
     { label: "web app", path: path.join(webDist, "index.html"), build: "npm run build:frontend" },
     {
       label: "local server",
@@ -43,13 +43,20 @@ export function requiredResources(
       path: path.join(desktopDir, "resources", "engine", target, "bin", engine),
       build: "npm run build:engine",
     },
-    {
-      // T (2.2, CR51): the terminal service and its pinned Node runtime.
+  ];
+
+  // The current PTY daemon depends on Unix sockets, signals and process-group
+  // handling. It is a macOS/Linux feature; Windows packages must not require
+  // a daemon that this codebase cannot build or run on Windows.
+  if (platform !== "win32") {
+    required.push({
       label: "PTY daemon",
       path: path.join(desktopDir, "resources", "pty-daemon", target, "node"),
       build: "npm run stage:pty-daemon",
-    },
-  ];
+    });
+  }
+
+  return required;
 }
 
 export function missingResources(resources: RequiredResource[]): string[] {
