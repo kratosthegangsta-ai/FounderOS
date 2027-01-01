@@ -143,11 +143,18 @@ jobs:
           echo "## 🧪 Integration Test Results" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
 
-          # Count test results
-          TOTAL_TESTS=$(grep -c "=== RUN" integration-test-output.log || echo "0")
-          PASSED_TESTS=$(grep -c -- "--- PASS:" integration-test-output.log || echo "0")
-          FAILED_TESTS=$(grep -c -- "--- FAIL:" integration-test-output.log || echo "0")
-          SKIPPED_TESTS=$(grep -c -- "--- SKIP:" integration-test-output.log || echo "0")
+          # The test command can fail before it creates its log or coverage
+          # output. Keep this diagnostic step useful without masking that cause.
+          TOTAL_TESTS=0
+          PASSED_TESTS=0
+          FAILED_TESTS=0
+          SKIPPED_TESTS=0
+          if [ -f integration-test-output.log ]; then
+            TOTAL_TESTS=$(grep -c "=== RUN" integration-test-output.log || true)
+            PASSED_TESTS=$(grep -c -- "--- PASS:" integration-test-output.log || true)
+            FAILED_TESTS=$(grep -c -- "--- FAIL:" integration-test-output.log || true)
+            SKIPPED_TESTS=$(grep -c -- "--- SKIP:" integration-test-output.log || true)
+          fi
 
           echo "### Test Summary" >> $GITHUB_STEP_SUMMARY
           echo "- Total: $TOTAL_TESTS" >> $GITHUB_STEP_SUMMARY
@@ -158,11 +165,15 @@ jobs:
 
           echo "### Coverage" >> $GITHUB_STEP_SUMMARY
           echo '```' >> $GITHUB_STEP_SUMMARY
-          tail -n 1 coverage-integration.txt >> $GITHUB_STEP_SUMMARY
+          if [ -f coverage-integration.txt ]; then
+            tail -n 1 coverage-integration.txt >> $GITHUB_STEP_SUMMARY
+          else
+            echo "Coverage report was not generated because the test command stopped early." >> $GITHUB_STEP_SUMMARY
+          fi
           echo '```' >> $GITHUB_STEP_SUMMARY
 
           # Show failed tests if any
-          if [ $FAILED_TESTS -gt 0 ]; then
+          if [ "$FAILED_TESTS" -gt 0 ] && [ -f integration-test-output.log ]; then
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "### ❌ Failed Tests" >> $GITHUB_STEP_SUMMARY
             echo '```' >> $GITHUB_STEP_SUMMARY
