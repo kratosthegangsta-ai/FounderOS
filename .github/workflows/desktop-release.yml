@@ -44,6 +44,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: "28"
+          elixir-version: "1.18"
+      - name: Install engine native build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libsnappy-dev
+      - name: Test OptimalEngine
+        working-directory: optimal-engine
+        run: |
+          MIX_ENV=test mix deps.get
+          MIX_ENV=test mix test
       - name: Install desktop dependencies
         working-directory: desktop
         run: npm ci
