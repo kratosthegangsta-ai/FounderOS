@@ -37,3 +37,18 @@ CREATE TABLE IF NOT EXISTS account (
 CREATE INDEX IF NOT EXISTS idx_account_user_id ON account("userId");
 CREATE UNIQUE INDEX IF NOT EXISTS idx_account_provider_account
     ON account("providerId", "accountId");
+
+-- Better Auth email/OTP verification records are also transformed by
+-- migration 224. Keep this disposable CI fixture aligned with Better Auth's
+-- verification model; production continues to own the real table.
+CREATE TABLE IF NOT EXISTS verification (
+    id text PRIMARY KEY,
+    identifier text NOT NULL,
+    value text NOT NULL,
+    "expiresAt" timestamptz NOT NULL,
+    "createdAt" timestamptz NOT NULL DEFAULT now(),
+    "updatedAt" timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS idx_verification_identifier ON verification(identifier);
+CREATE INDEX IF NOT EXISTS idx_verification_expires_at ON verification("expiresAt");
