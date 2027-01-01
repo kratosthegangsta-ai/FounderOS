@@ -41,6 +41,21 @@ test("a darwin-arm64 package needs web/dist, founderos-server, the engine launch
   assert.deepEqual(missingResources(required), []);
 });
 
+test("a win32-x64 package does not require the Unix-only PTY daemon", () => {
+  const desktop = tempDir();
+  const web = path.join(desktop, "web-dist");
+  const required = requiredResources(desktop, web, "win32", "x64");
+  assert.deepEqual(
+    required.map((r) => path.relative(desktop, r.path)),
+    [
+      path.join("web-dist", "index.html"),
+      path.join("resources", "bin", "win32-x64", "founderos-server.exe"),
+      path.join("resources", "engine", "win32-x64", "bin", "optimal.bat"),
+    ],
+  );
+  assert.equal(required.some((r) => r.label === "PTY daemon"), false);
+});
+
 test("the package keeps only its own target's server and engine", () => {
   const res = tempDir();
   for (const t of ["darwin-arm64", "darwin-x64", "linux-x64"]) {
