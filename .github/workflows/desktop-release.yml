@@ -35,7 +35,27 @@ on:
         default: true
 
 jobs:
+  # Run the desktop source checks once before spending four platform runners.
+  test:
+    name: Desktop lint and unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install desktop dependencies
+        working-directory: desktop
+        run: npm ci
+      - name: Type-check desktop
+        working-directory: desktop
+        run: npm run lint
+      - name: Run desktop unit tests
+        working-directory: desktop
+        run: npm test
+
   build:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -109,6 +129,24 @@ jobs:
           APPLE_IDENTITY: ${{ secrets.APPLE_IDENTITY }}
         run: |
           npx electron-forge make --arch=${{ matrix.arch }}
+
+      - name: Verify installer output
+        shell: bash
+        working-directory: desktop
+        run: |
+          case "${{ matrix.platform }}" in
+            win32) pattern='*.exe' ;;
+            darwin) pattern='*.dmg' ;;
+            linux) pattern='*.deb' ;;
+            *) echo "Unknown target platform"; exit 1 ;;
+          esac
+          installer="$(find out/make -type f -iname "$pattern" -print -quit)"
+          if [ -z "$installer" ]; then
+            echo "No $pattern installer was produced under desktop/out/make"
+            find out/make -maxdepth 4 -type f -print || true
+            exit 1
+          fi
+          echo "Verified installer: $installer"
 
       - name: Push to download bucket (Cloudflare R2)
         if: ${{ vars.FOUNDEROS_DOWNLOADS_BUCKET != '' && ((github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.upload)) }}
