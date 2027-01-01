@@ -186,6 +186,7 @@ jobs:
             \( -name "*.dmg" -o -name "*.exe" -o -name "*.deb" -o -name "*.rpm" -o -name "*.AppImage" -o -name "*.zip" \) -print0)
 
       - name: Upload build artifacts (always, for inspection)
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: founderos-${{ matrix.platform }}-${{ matrix.arch }}
