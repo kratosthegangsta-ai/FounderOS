@@ -75,7 +75,7 @@ defmodule OptimalEngine.MixProject do
   defp releases do
     [
       optimal: [
-        include_executables_for: [:unix],
+        include_executables_for: [:unix, :windows],
         applications: [optimal_engine: :permanent, mix: :load]
       ]
     ]
